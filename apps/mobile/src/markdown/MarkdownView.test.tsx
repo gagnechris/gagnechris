@@ -302,7 +302,7 @@ describe('unsafe links', () => {
     'javascript:alert(1)',
     'JaVaScRiPt:alert(1)',
     '&#106;avascript:alert(1)',
-    'data:text/html,<script>alert(1)</script>',
+    'data:text/html,%3Cscript%3Ealert(1)%3C/script%3E',
     'vbscript:msgbox(1)',
     '//evil.example',
   ])('renders [click](%s) as plain text', (href) => {
