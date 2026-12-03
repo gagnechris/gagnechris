@@ -259,7 +259,7 @@ describe('unsafe links', () => {
     'JaVaScRiPt:alert(1)',
     '&#106;avascript:alert(1)',
     'vbscript:msgbox(1)',
-    'data:text/html,<script>alert(1)</script>',
+    'data:text/html,%3Cscript%3Ealert(1)%3C/script%3E',
     '//evil.example',
     'ftp://example.com/f',
     'https://gagnechris.com@evil.example',
