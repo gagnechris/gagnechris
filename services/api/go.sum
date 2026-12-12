@@ -29,8 +29,8 @@ github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.14 h1:JxqxML276jtkfjQxKg
 github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.14/go.mod h1:w22QsiUhclV6A0d6unKN6TpwWFWTRBMa1Rt/B3gs7b8=
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.14 h1:yp9x98m1JqB3V/pQkfa+0uzyu9CUIfqNm5IVlFqXaZE=
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.14/go.mod h1:OWqBN2lc37Pd1XDcBtl2l+vfgKrnfVM2vStOSCCI608=
-github.com/aws/aws-sdk-go-v2/service/backup v1.71.2 h1:/T9mP2QBUiU+tMrxJQNxsWqaaFo/TvfArW4lB2p/Tno=
-github.com/aws/aws-sdk-go-v2/service/backup v1.71.2/go.mod h1:L84i3PZPeae/CASL6Gy0DQTQkeeQ9xITGujgJ0vl0js=
+github.com/aws/aws-sdk-go-v2/service/backup v1.72.0 h1:TCVGmzz3QgWljqH5C5OT4Xy11sHRLSOBGWW2rKM261Y=
+github.com/aws/aws-sdk-go-v2/service/backup v1.72.0/go.mod h1:L84i3PZPeae/CASL6Gy0DQTQkeeQ9xITGujgJ0vl0js=
 github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.80.2 h1:Nw/+AnURHwQi6ey6CVIbBiARmNkUDzV76WqS9W4m0fY=
 github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.80.2/go.mod h1:gjB/HBehxUh5clkXP988h+hikyLllxlAgpejVt5wjmI=
 github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.3 h1:7YEvuHU19xA8Ikc8r9uegboLhK3btK6/w+pYJxZsjSg=
@@ -49,8 +49,8 @@ github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.14 h1:CWUq3u37DMC2z
 github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.14/go.mod h1:LVGrFyfnwjZAySQFrjb+RcFomBHFgzwR+b5FVrPpcnI=
 github.com/aws/aws-sdk-go-v2/service/lambda v1.118.2 h1:CYDIykgGQuGilO8kBUaRWl95+R4YeZtuqtMdJeH649M=
 github.com/aws/aws-sdk-go-v2/service/lambda v1.118.2/go.mod h1:fIIFjKMFQ58p7lVFIHBpZxZsxgnEg6byeO5FDJvu4Ak=
-github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2 h1:ueJDp7iBzU4PPo+kRHdkgAXWQ0MNELoebDHSnPinVWg=
-github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2/go.mod h1:AJxrBhiUkirKaX6X4SwyQQYcYy66zrcpAKrhvevekWY=
+github.com/aws/aws-sdk-go-v2/service/s3 v1.117.0 h1:NFkhhMGBWcXIG/WbJh9rH/aEf0fr6F4ZvG3kfKQiQ5I=
+github.com/aws/aws-sdk-go-v2/service/s3 v1.117.0/go.mod h1:AJxrBhiUkirKaX6X4SwyQQYcYy66zrcpAKrhvevekWY=
 github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.2 h1:/ZsI+WGf0lqsZAhwZPHqpolBYIdpgoxbvtO3x0c1fjo=
 github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.2/go.mod h1:64n6lxaVFCLkxOhxxMrGjiY8DlgZKFi8XZMkJrT3mE4=
 github.com/aws/aws-sdk-go-v2/service/signin v1.14.2 h1:jY6/9VqXDU4CBpd4RkG12VvbOWKEP3jNo5wZnz1rFSE=
