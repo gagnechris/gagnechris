@@ -419,9 +419,56 @@ export class GuardrailsStack extends Stack {
       true,
     );
 
+    // No CFN type for EBS encryption by default either. It is per region; the
+    // account only uses us-east-1.
+    const ebsDefaultEncryption = new AwsCustomResource(
+      this,
+      'EnableEbsEncryptionByDefault',
+      {
+        ...handler,
+        installLatestAwsSdk: false,
+        onCreate: {
+          service: 'EC2',
+          action: 'enableEbsEncryptionByDefault',
+          physicalResourceId: PhysicalResourceId.of(
+            `EbsEncryptionByDefault-${this.account}-${this.region}`,
+          ),
+        },
+        onUpdate: {
+          service: 'EC2',
+          action: 'enableEbsEncryptionByDefault',
+          physicalResourceId: PhysicalResourceId.of(
+            `EbsEncryptionByDefault-${this.account}-${this.region}`,
+          ),
+        },
+        policy: AwsCustomResourcePolicy.fromStatements([
+          new PolicyStatement({
+            effect: Effect.ALLOW,
+            actions: [
+              'ec2:EnableEbsEncryptionByDefault',
+              'ec2:GetEbsEncryptionByDefault',
+            ],
+            resources: ['*'],
+          }),
+        ]),
+      },
+    );
+
+    NagSuppressions.addResourceSuppressions(
+      ebsDefaultEncryption,
+      [
+        {
+          id: 'AwsSolutions-IAM5',
+          reason:
+            'EnableEbsEncryptionByDefault is a regional account setting and requires Resource "*".',
+        },
+      ],
+      true,
+    );
+
     describeAwsCustomResourceHandler(
       this,
-      'activates and backfills the project cost allocation tag and sets account-level S3 Block Public Access',
+      'activates and backfills the project cost allocation tag and sets account-level S3 Block Public Access and EBS encryption by default',
     );
 
     new CfnAnalyzer(this, 'AccountAccessAnalyzer', {
