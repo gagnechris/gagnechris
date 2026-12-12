@@ -154,12 +154,11 @@ describe('GitHub Actions supply chain', () => {
   });
 
   // Steps of one job share the runner, so a build's install scripts could
-  // reach any later secret step through files or $GITHUB_ENV.
-  it('keeps no git credentials after checkout in a job that can mint an OIDC token or reads a secret', () => {
+  // read the token from .git/config, or reach a later secret step.
+  it('keeps no git credentials after any checkout', () => {
     const offenders: string[] = [];
     for (const { path, doc } of workflows) {
       for (const [jobId, job] of Object.entries(doc.jobs)) {
-        if (!hasIdToken(job, doc) && !readsSecret(job)) continue;
         for (const step of job.steps ?? []) {
           if (
             step.uses?.startsWith('actions/checkout@') &&
