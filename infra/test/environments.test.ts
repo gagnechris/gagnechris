@@ -293,7 +293,7 @@ describe('GuardrailsStack', () => {
       },
     });
 
-    template.resourceCountIs('Custom::AWS', 4);
+    template.resourceCountIs('Custom::AWS', 5);
     expect(
       Object.values(template.findResources('Custom::AWS')).map(
         (r) => JSON.parse(JSON.stringify(r)).Properties.Create,
@@ -1306,25 +1306,30 @@ describe('GuardrailsStack GuardDuty', () => {
     template.resourceCountIs('AWS::GuardDuty::Detector', 1);
     const [detector] = Object.values(
       template.findResources('AWS::GuardDuty::Detector'),
-    ) as {
-      Properties: {
-        Enable: boolean;
-        Features: { Name: string; Status: string }[];
-      };
-    }[];
+    ) as { Properties: Record<string, unknown> }[];
     expect(detector.Properties.Enable).toBe(true);
-    expect(
-      Object.fromEntries(
-        detector.Properties.Features.map((f) => [f.Name, f.Status]),
-      ),
-    ).toEqual({
+    expect(detector.Properties).not.toHaveProperty('Features');
+
+    const featureCalls = Object.values(
+      template.findResources('Custom::AWS'),
+    ).map((r) => JSON.stringify(r));
+    const featureCall = featureCalls.find((c) => c.includes('updateDetector'));
+    expect(featureCall).toBeDefined();
+    for (const [name, status] of Object.entries({
       S3_DATA_EVENTS: 'ENABLED',
       LAMBDA_NETWORK_LOGS: 'ENABLED',
       EKS_AUDIT_LOGS: 'DISABLED',
       EBS_MALWARE_PROTECTION: 'DISABLED',
       RDS_LOGIN_EVENTS: 'DISABLED',
       RUNTIME_MONITORING: 'DISABLED',
-    });
+      AI_PROTECTION: 'DISABLED',
+      AI_ANALYST: 'DISABLED',
+    })) {
+      expect(featureCall).toContain(
+        `{\\"Name\\":\\"${name}\\",\\"Status\\":\\"${status}\\"}`,
+      );
+    }
+    expect(featureCall).not.toContain('EKS_RUNTIME_MONITORING');
 
     template.hasResourceProperties('AWS::Events::Rule', {
       EventPattern: {
