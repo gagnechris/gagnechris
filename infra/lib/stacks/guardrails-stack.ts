@@ -59,6 +59,16 @@ export interface GuardrailsStackProps extends StackProps {
 
 // GuardDuty severity runs 1.0 to 8.9 (and up to 10 for attack sequences); 4.0 and up is Medium.
 const GUARDDUTY_ALERT_MIN_SEVERITY = 4;
+const GUARDDUTY_FEATURES = {
+  S3_DATA_EVENTS: 'ENABLED',
+  LAMBDA_NETWORK_LOGS: 'ENABLED',
+  EKS_AUDIT_LOGS: 'DISABLED',
+  EBS_MALWARE_PROTECTION: 'DISABLED',
+  RDS_LOGIN_EVENTS: 'DISABLED',
+  RUNTIME_MONITORING: 'DISABLED',
+  AI_PROTECTION: 'DISABLED',
+  AI_ANALYST: 'DISABLED',
+} as const;
 
 export class GuardrailsStack extends Stack {
   readonly alertsTopic: Topic;
@@ -468,7 +478,7 @@ export class GuardrailsStack extends Stack {
 
     describeAwsCustomResourceHandler(
       this,
-      'activates and backfills the project cost allocation tag and sets account-level S3 Block Public Access and EBS encryption by default',
+      'activates and backfills the project cost allocation tag, sets account-level S3 Block Public Access and EBS encryption by default, and sets GuardDuty features',
     );
 
     new CfnAnalyzer(this, 'AccountAccessAnalyzer', {
@@ -476,20 +486,49 @@ export class GuardrailsStack extends Stack {
       type: 'ACCOUNT',
     });
 
-    // Features are listed so a new GuardDuty default can't add paid protection
-    // plans for services this account doesn't run (EKS, RDS, EC2).
+    // Features are set through UpdateDetector, not the CFN property: GuardDuty
+    // reports every feature it knows, including EKS_RUNTIME_MONITORING, which
+    // can't be declared next to RUNTIME_MONITORING, so a declared list always
+    // shows as drift. Undeclared properties are not drift-checked.
     const detector = new CfnDetector(this, 'GuardDutyDetector', {
       enable: true,
       findingPublishingFrequency: 'FIFTEEN_MINUTES',
-      features: [
-        { name: 'S3_DATA_EVENTS', status: 'ENABLED' },
-        { name: 'LAMBDA_NETWORK_LOGS', status: 'ENABLED' },
-        { name: 'EKS_AUDIT_LOGS', status: 'DISABLED' },
-        { name: 'EBS_MALWARE_PROTECTION', status: 'DISABLED' },
-        { name: 'RDS_LOGIN_EVENTS', status: 'DISABLED' },
-        { name: 'RUNTIME_MONITORING', status: 'DISABLED' },
-      ],
     });
+    // Off: paid protection plans for services this account doesn't run.
+    const updateDetectorFeatures = {
+      service: 'GuardDuty',
+      action: 'updateDetector',
+      parameters: {
+        DetectorId: detector.attrId,
+        Features: Object.entries(GUARDDUTY_FEATURES).map(([Name, Status]) => ({
+          Name,
+          Status,
+        })),
+      },
+      physicalResourceId: PhysicalResourceId.of(
+        `GuardDutyFeatures-${this.account}-${this.region}`,
+      ),
+    };
+    const guardDutyFeatures = new AwsCustomResource(
+      this,
+      'SetGuardDutyFeatures',
+      {
+        ...handler,
+        installLatestAwsSdk: false,
+        onCreate: updateDetectorFeatures,
+        onUpdate: updateDetectorFeatures,
+        policy: AwsCustomResourcePolicy.fromStatements([
+          new PolicyStatement({
+            effect: Effect.ALLOW,
+            actions: ['guardduty:UpdateDetector'],
+            resources: [
+              `arn:${this.partition}:guardduty:${this.region}:${this.account}:detector/${detector.attrId}`,
+            ],
+          }),
+        ]),
+      },
+    );
+    guardDutyFeatures.node.addDependency(detector);
 
     new Rule(this, 'GuardDutyFindingAlert', {
       ruleName: `gagnechris-${config.name}-guardduty-findings`,

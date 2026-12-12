@@ -71,7 +71,7 @@ Guardrails keeps account-level S3 Block Public Access and EBS encryption by defa
 
 ### GuardDuty
 
-Guardrails runs the account's GuardDuty detector in us-east-1 (foundational CloudTrail, VPC flow log and DNS analysis, plus S3 data events and Lambda network activity; the EKS, RDS, EBS malware and runtime plans stay off). The `gagnechris-prod-guardduty-findings` EventBridge rule sends findings of severity 4 (Medium) and up to the alerts topic, with a console link to the finding. GuardDuty bills per account, so the gagnechris budget counts it by service.
+Guardrails runs the account's GuardDuty detector in us-east-1 (foundational CloudTrail, VPC flow log and DNS analysis, plus S3 data events and Lambda network activity; the EKS, RDS, EBS malware, runtime and AI plans stay off). A custom resource sets the features with `UpdateDetector` rather than the detector's `Features` property, because GuardDuty reports features that can't all be declared together and the drift check would flag the difference. The `gagnechris-prod-guardduty-findings` EventBridge rule sends findings of severity 4 (Medium) and up to the alerts topic, with a console link to the finding. GuardDuty bills per account, so the gagnechris budget counts it by service.
 
 Test the alert path after a deploy:
 
