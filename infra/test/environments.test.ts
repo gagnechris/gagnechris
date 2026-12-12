@@ -205,6 +205,9 @@ describe('GuardrailsStack', () => {
                 ],
               },
             },
+            {
+              Dimensions: { Key: 'SERVICE', Values: ['Amazon GuardDuty'] },
+            },
           ],
         },
       },
@@ -270,7 +273,7 @@ describe('GuardrailsStack', () => {
               Not: {
                 Dimensions: {
                   Key: 'SERVICE',
-                  Values: ['Amazon Registrar', 'Tax'],
+                  Values: ['Amazon Registrar', 'Tax', 'Amazon GuardDuty'],
                 },
               },
             },
@@ -1280,5 +1283,57 @@ describe('PublisherStack', () => {
       });
     });
     expect(starTableCrud).toBe(false);
+  });
+});
+
+describe('GuardrailsStack GuardDuty', () => {
+  it('runs one detector without paid plans for absent services and emails medium and higher findings', () => {
+    const app = testApp();
+    const config = getEnvironment('prod', testEnv);
+    const stack = new GuardrailsStack(app, 'Guardrails-prod', {
+      env: { account: config.account, region: config.region },
+      config,
+    });
+    const template = Template.fromStack(stack);
+
+    template.resourceCountIs('AWS::GuardDuty::Detector', 1);
+    const [detector] = Object.values(
+      template.findResources('AWS::GuardDuty::Detector'),
+    ) as {
+      Properties: {
+        Enable: boolean;
+        Features: { Name: string; Status: string }[];
+      };
+    }[];
+    expect(detector.Properties.Enable).toBe(true);
+    expect(
+      Object.fromEntries(
+        detector.Properties.Features.map((f) => [f.Name, f.Status]),
+      ),
+    ).toEqual({
+      S3_DATA_EVENTS: 'ENABLED',
+      LAMBDA_NETWORK_LOGS: 'ENABLED',
+      EKS_AUDIT_LOGS: 'DISABLED',
+      EBS_MALWARE_PROTECTION: 'DISABLED',
+      RDS_LOGIN_EVENTS: 'DISABLED',
+      RUNTIME_MONITORING: 'DISABLED',
+    });
+
+    template.hasResourceProperties('AWS::Events::Rule', {
+      EventPattern: {
+        source: ['aws.guardduty'],
+        'detail-type': ['GuardDuty Finding'],
+        detail: { severity: [{ numeric: ['>=', 4] }] },
+      },
+      Targets: [
+        Match.objectLike({
+          Arn: { Ref: Match.stringLikeRegexp('^Alerts') },
+          InputTransformer: Match.anyValue(),
+        }),
+      ],
+    });
+    expect(
+      JSON.stringify(template.findResources('AWS::SNS::TopicPolicy')),
+    ).toContain('events.amazonaws.com');
   });
 });
