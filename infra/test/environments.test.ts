@@ -293,7 +293,14 @@ describe('GuardrailsStack', () => {
       },
     });
 
-    template.resourceCountIs('Custom::AWS', 3);
+    template.resourceCountIs('Custom::AWS', 4);
+    expect(
+      Object.values(template.findResources('Custom::AWS')).map(
+        (r) => JSON.parse(JSON.stringify(r)).Properties.Create,
+      ),
+    ).toContainEqual(
+      expect.stringContaining('"action":"enableEbsEncryptionByDefault"'),
+    );
 
     template.hasResourceProperties('AWS::AccessAnalyzer::Analyzer', {
       Type: 'ACCOUNT',

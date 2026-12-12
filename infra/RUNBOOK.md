@@ -65,6 +65,10 @@ Guardrails activates `project` as a cost allocation tag (backfilled from 2026-09
 
 Every application in the account tags its stacks `project=<name>`, owns its own budget in its own CDK app and is listed in `ACCOUNT_PROJECTS`. Domain registrations and renewals are left out of every budget. Some charges are billed with no resource, so no tag reaches them even when the resource is tagged: CloudWatch alarm monitoring (`CW:AlarmMonitorUsage`) and the AWS Backup restore testing fee per run (`USE1-RT-RecoveryPoint-FixedFee`). Both come only from gagnechris today, so `UNTAGGABLE_GAGNECHRIS_USAGE_TYPES` in `guardrails-stack.ts` counts them in the gagnechris budget. Stack tags do not reach a hosted zone CDK only looks up, so the DNS and Redirects stacks tag the `gagnechris.com` and `chrisgagne.net` zones with `LookedUpZoneTags`. A newly applied tag counts from the day it is applied; the backfill ran once when the tag was activated.
 
+### Account settings
+
+Guardrails keeps account-level S3 Block Public Access and EBS encryption by default (us-east-1) on through CDK custom resources. The account's Security alternate contact is set by hand in Account settings, since it holds personal contact details this public repo must not.
+
 ### GuardDuty
 
 Guardrails runs the account's GuardDuty detector in us-east-1 (foundational CloudTrail, VPC flow log and DNS analysis, plus S3 data events and Lambda network activity; the EKS, RDS, EBS malware and runtime plans stay off). The `gagnechris-prod-guardduty-findings` EventBridge rule sends findings of severity 4 (Medium) and up to the alerts topic, with a console link to the finding. GuardDuty bills per account, so the gagnechris budget counts it by service.
