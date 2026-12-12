@@ -93,6 +93,13 @@ export function describeAwsCustomResourceHandler(
     throw new Error(`${stack.stackName} has no AwsCustomResource handler`);
   }
   fn.description = handlerDescription(stack, 'AwsCustomResource', purpose);
+  NagSuppressions.addResourceSuppressions(fn, [
+    {
+      id: 'AwsSolutions-L1',
+      reason:
+        'CDK sets the AwsCustomResource handler runtime; it can lag the newest Lambda runtime.',
+    },
+  ]);
 }
 
 function handlerDescription(

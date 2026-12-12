@@ -138,11 +138,6 @@ export class RedirectsStack extends Stack {
           reason:
             'Route 53 Domains actions do not support resource-level permissions.',
         },
-        {
-          id: 'AwsSolutions-L1',
-          reason:
-            'AwsCustomResource manages the Lambda runtime; we accept the CDK provider default.',
-        },
       ],
       true,
     );
