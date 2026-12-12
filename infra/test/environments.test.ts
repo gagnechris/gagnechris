@@ -1171,7 +1171,7 @@ describe('PublisherStack', () => {
     expect(rendered).toContain('/gagnechris/prod/blog-slugs-kvs-arn');
     template.hasResourceProperties('AWS::Lambda::Function', {
       FunctionName: 'gagnechris-prod-publisher',
-      Runtime: 'nodejs24.x',
+      Runtime: 'nodejs26.x',
       Architectures: ['arm64'],
       Timeout: 60,
       MemorySize: 512,

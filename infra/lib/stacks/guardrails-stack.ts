@@ -391,11 +391,6 @@ export class GuardrailsStack extends Stack {
       accountBpa,
       [
         {
-          id: 'AwsSolutions-L1',
-          reason:
-            'AwsCustomResource manages the Lambda runtime; we accept the CDK provider default.',
-        },
-        {
           id: 'AwsSolutions-IAM5',
           reason:
             'PutAccountPublicAccessBlock is account-scoped and requires Resource "*".',

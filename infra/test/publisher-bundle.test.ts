@@ -11,7 +11,7 @@ describe('publisher Lambda bundle', () => {
     bundle: true,
     platform: 'node',
     format: 'cjs',
-    target: 'node24',
+    target: 'node26',
     minify: true,
     external: [...DEFAULT_EXTERNAL_MODULES],
     define: PUBLISHER_BUNDLE_DEFINE,
