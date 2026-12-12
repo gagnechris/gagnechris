@@ -146,7 +146,7 @@ Integrity rules:
 - Stale version + taken slug prefers a version **409** with `current` over bare `slug_taken`.
 - Admin autosave branches on `error === 'slug_taken'` vs version conflict.
 
-Observability: handled API 500s emit EMF `HandlerError` (Lambda `Errors` stays quiet). Alarms on the Guardrails SNS topic cover API `HandlerError` / `DataIntegrityError`, publisher `DataIntegrityError` / `RebuildUnsettled`, API Gateway `5xx`, and DynamoDB AppTable `SystemErrors` / `ThrottledRequests`. Request validation (`api.Validator`) answers 400 with the zod issue codes the shared schemas define.
+Observability: handled API 500s emit EMF `HandlerError` (Lambda `Errors` stays quiet). Alarms on the Guardrails SNS topic cover API `HandlerError` / `DataIntegrityError`, publisher `DataIntegrityError` / `RebuildUnsettled`, API Gateway `5xx`, and DynamoDB AppTable `SystemErrors` / `ThrottledRequests`; GuardDuty findings of Medium severity and up go to the same topic. Request validation (`api.Validator`) answers 400 with the zod issue codes the shared schemas define.
 
 Details: [data-model.md](./data-model.md).
 
