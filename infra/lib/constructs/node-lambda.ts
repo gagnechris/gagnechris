@@ -64,7 +64,7 @@ export class NodeLambda extends NodejsFunction {
     });
 
     super(scope, id, {
-      runtime: Runtime.NODEJS_24_X,
+      runtime: Runtime.NODEJS_26_X,
       architecture: Architecture.ARM_64,
       tracing: Tracing.ACTIVE,
       logGroup: base.logGroup,
@@ -74,7 +74,7 @@ export class NodeLambda extends NodejsFunction {
       bundling: {
         minify: true,
         sourceMap: true,
-        target: 'node24',
+        target: 'node26',
         externalModules: [...DEFAULT_EXTERNAL_MODULES],
         ...bundling,
       },
