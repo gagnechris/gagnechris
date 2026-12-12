@@ -58,12 +58,25 @@ If `list-subscriptions-by-topic` is empty while CloudFormation still shows an `A
 
 Guardrails activates `project` as a cost allocation tag (backfilled from 2026-09-01) and owns two monthly cost budgets, both emailing the alerts address directly (not through the alerts topic) at 50, 80 and 100% actual and 100% forecast:
 
-| Budget                              | Counts                                                                                                                                                                      | Limit |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `gagnechris-prod-monthly-cost`      | Spend tagged `project=gagnechris` (every stack here, via `applyStandardTags`), plus the untaggable gagnechris usage types                                                   | $25   |
-| `account-unattributed-monthly-cost` | Spend with no `project` tag of a known application (`ACCOUNT_PROJECTS` in `guardrails-stack.ts`), excluding Amazon Registrar, tax and the untaggable gagnechris usage types | $5    |
+| Budget                              | Counts                                                                                                                                                                                 | Limit |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `gagnechris-prod-monthly-cost`      | Spend tagged `project=gagnechris` (every stack here, via `applyStandardTags`), plus the untaggable gagnechris usage types and GuardDuty                                                | $25   |
+| `account-unattributed-monthly-cost` | Spend with no `project` tag of a known application (`ACCOUNT_PROJECTS` in `guardrails-stack.ts`), excluding Amazon Registrar, tax, GuardDuty and the untaggable gagnechris usage types | $5    |
 
 Every application in the account tags its stacks `project=<name>`, owns its own budget in its own CDK app and is listed in `ACCOUNT_PROJECTS`. Domain registrations and renewals are left out of every budget. Some charges are billed with no resource, so no tag reaches them even when the resource is tagged: CloudWatch alarm monitoring (`CW:AlarmMonitorUsage`) and the AWS Backup restore testing fee per run (`USE1-RT-RecoveryPoint-FixedFee`). Both come only from gagnechris today, so `UNTAGGABLE_GAGNECHRIS_USAGE_TYPES` in `guardrails-stack.ts` counts them in the gagnechris budget. Stack tags do not reach a hosted zone CDK only looks up, so the DNS and Redirects stacks tag the `gagnechris.com` and `chrisgagne.net` zones with `LookedUpZoneTags`. A newly applied tag counts from the day it is applied; the backfill ran once when the tag was activated.
+
+### GuardDuty
+
+Guardrails runs the account's GuardDuty detector in us-east-1 (foundational CloudTrail, VPC flow log and DNS analysis, plus S3 data events and Lambda network activity; the EKS, RDS, EBS malware and runtime plans stay off). The `gagnechris-prod-guardduty-findings` EventBridge rule sends findings of severity 4 (Medium) and up to the alerts topic, with a console link to the finding. GuardDuty bills per account, so the gagnechris budget counts it by service.
+
+Test the alert path after a deploy:
+
+```bash
+DETECTOR=$(aws guardduty list-detectors --query 'DetectorIds[0]' --output text --profile gagnechris-admin)
+aws guardduty create-sample-findings --detector-id "$DETECTOR" --finding-types 'UnauthorizedAccess:IAMUser/MaliciousIPCaller' --profile gagnechris-admin
+```
+
+The email arrives within a few minutes; archive the sample finding in the GuardDuty console afterwards.
 
 Optional override without relying on the CLI: `export CDK_ACCOUNT=...`
 

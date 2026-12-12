@@ -8,6 +8,9 @@ import {
 import { CfnAnalyzer } from 'aws-cdk-lib/aws-accessanalyzer';
 import { CfnBudget } from 'aws-cdk-lib/aws-budgets';
 import { ReadWriteType, Trail } from 'aws-cdk-lib/aws-cloudtrail';
+import { EventField, Rule, RuleTargetInput } from 'aws-cdk-lib/aws-events';
+import { SnsTopic } from 'aws-cdk-lib/aws-events-targets';
+import { CfnDetector } from 'aws-cdk-lib/aws-guardduty';
 import { Effect, PolicyStatement, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import {
   BlockPublicAccess,
@@ -43,6 +46,9 @@ const UNTAGGABLE_GAGNECHRIS_USAGE_TYPES = [
   'CW:AlarmMonitorUsage',
   'USE1-RT-RecoveryPoint-FixedFee',
 ];
+// GuardDuty bills per account, not per tagged resource. The detector lives in
+// this stack, so it counts as gagnechris spend.
+const UNTAGGABLE_GAGNECHRIS_SERVICES = ['Amazon GuardDuty'];
 
 export interface GuardrailsStackProps extends StackProps {
   readonly config: EnvironmentConfig;
@@ -50,6 +56,9 @@ export interface GuardrailsStackProps extends StackProps {
   readonly unattributedMonthlyBudgetUsd?: number;
   readonly trailRetentionDays?: number;
 }
+
+// GuardDuty severity runs 1.0 to 8.9 (and up to 10 for attack sequences); 4.0 and up is Medium.
+const GUARDDUTY_ALERT_MIN_SEVERITY = 4;
 
 export class GuardrailsStack extends Stack {
   readonly alertsTopic: Topic;
@@ -279,6 +288,13 @@ export class GuardrailsStack extends Stack {
                 matchOptions: ['EQUALS'],
               },
             },
+            {
+              dimensions: {
+                key: 'SERVICE',
+                values: UNTAGGABLE_GAGNECHRIS_SERVICES,
+                matchOptions: ['EQUALS'],
+              },
+            },
           ],
         },
       },
@@ -313,7 +329,11 @@ export class GuardrailsStack extends Stack {
               not: {
                 dimensions: {
                   key: 'SERVICE',
-                  values: ['Amazon Registrar', 'Tax'],
+                  values: [
+                    'Amazon Registrar',
+                    'Tax',
+                    ...UNTAGGABLE_GAGNECHRIS_SERVICES,
+                  ],
                   matchOptions: ['EQUALS'],
                 },
               },
@@ -407,6 +427,45 @@ export class GuardrailsStack extends Stack {
     new CfnAnalyzer(this, 'AccountAccessAnalyzer', {
       analyzerName: `gagnechris-${config.name}-account`,
       type: 'ACCOUNT',
+    });
+
+    // Features are listed so a new GuardDuty default can't add paid protection
+    // plans for services this account doesn't run (EKS, RDS, EC2).
+    const detector = new CfnDetector(this, 'GuardDutyDetector', {
+      enable: true,
+      findingPublishingFrequency: 'FIFTEEN_MINUTES',
+      features: [
+        { name: 'S3_DATA_EVENTS', status: 'ENABLED' },
+        { name: 'LAMBDA_NETWORK_LOGS', status: 'ENABLED' },
+        { name: 'EKS_AUDIT_LOGS', status: 'DISABLED' },
+        { name: 'EBS_MALWARE_PROTECTION', status: 'DISABLED' },
+        { name: 'RDS_LOGIN_EVENTS', status: 'DISABLED' },
+        { name: 'RUNTIME_MONITORING', status: 'DISABLED' },
+      ],
+    });
+
+    new Rule(this, 'GuardDutyFindingAlert', {
+      ruleName: `gagnechris-${config.name}-guardduty-findings`,
+      description: 'Email GuardDuty findings of medium severity or higher.',
+      eventPattern: {
+        source: ['aws.guardduty'],
+        detailType: ['GuardDuty Finding'],
+        detail: {
+          severity: [{ numeric: ['>=', GUARDDUTY_ALERT_MIN_SEVERITY] }],
+        },
+      },
+      targets: [
+        new SnsTopic(this.alertsTopic, {
+          message: RuleTargetInput.fromText(
+            `GuardDuty finding (severity ${EventField.fromPath('$.detail.severity')}): ${EventField.fromPath('$.detail.title')}. Type ${EventField.fromPath('$.detail.type')} in ${EventField.fromPath('$.region')}. Details: https://console.aws.amazon.com/guardduty/home?region=${EventField.fromPath('$.region')}#/findings?macros=current&fId=${EventField.fromPath('$.detail.id')}`,
+          ),
+        }),
+      ],
+    });
+
+    new CfnOutput(this, 'GuardDutyDetectorId', {
+      value: detector.attrId,
+      description: 'GuardDuty detector in this region.',
     });
 
     new StringParameter(this, 'AlertsTopicArnParam', {
