@@ -435,7 +435,7 @@ describe('stack Template assertions', () => {
       AlarmActions: alarmActions,
     });
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs24.x',
+      Runtime: 'nodejs26.x',
       Architectures: ['arm64'],
     });
     const mappings = template.findResources('AWS::Lambda::EventSourceMapping');
