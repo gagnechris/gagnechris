@@ -19,6 +19,7 @@ updates:
       # React must match the version the Expo SDK pins in apps/mobile (lockfile parity); bump it with the SDK.
       - dependency-name: react
       - dependency-name: react-dom
+      - dependency-name: react-test-renderer
     groups:
       production-dependencies:
         dependency-type: production
